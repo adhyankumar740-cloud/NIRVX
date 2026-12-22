@@ -5,6 +5,8 @@
 
 package com.nirvana.music.ui.screens.library
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -141,9 +143,15 @@ private fun LibraryProfileHeader(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(16.dp),
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        ),
+                    ),
+                ).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -197,6 +205,70 @@ private fun LibraryProfileHeader(
         }
     }
 }
+
+private data class LibraryShortcut(
+    val route: String,
+    val title: String,
+    val icon: Int,
+    val color: Color,
+)
+
+/** Auto playlists as a two-column set of tinted cards, used by both list and grid view. */
+@Composable
+private fun LibraryShortcuts(
+    shortcuts: List<LibraryShortcut>,
+    onClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        shortcuts.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { shortcut ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(shortcut.color.copy(alpha = 0.18f))
+                                .clickable { onClick(shortcut.route) }
+                                .padding(12.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(40.dp).clip(CircleShape).background(shortcut.color),
+                        ) {
+                            Icon(
+                                painter = painterResource(shortcut.icon),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Text(
+                            text = shortcut.title,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                        )
+                    }
+                }
+                // Keep an odd last card at half width
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.libraryCard(): Modifier =
+    padding(4.dp)
+        .clip(RoundedCornerShape(18.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -468,6 +540,25 @@ fun LibraryMixScreen(
         }
     }
 
+    val shortcuts =
+        buildList {
+            if (showLikedPlaylist) {
+                add(LibraryShortcut("auto_playlist/liked", likedPlaylist.playlist.name, R.drawable.favorite, Color(0xFFE91E63)))
+            }
+            if (showDownloadedPlaylist) {
+                add(LibraryShortcut("auto_playlist/downloaded", downloadPlaylist.playlist.name, R.drawable.offline, Color(0xFF2E9D57)))
+            }
+            if (showCachedPlaylists) {
+                add(LibraryShortcut("cache_playlist/cached", cachedPlaylist.playlist.name, R.drawable.cached, Color(0xFF1E88E5)))
+            }
+            if (showTopPlaylists) {
+                add(LibraryShortcut("top_playlist/$topSize", topPlaylist.playlist.name, R.drawable.trending_up, Color(0xFFEF6C00)))
+            }
+            if (showUploadedPlaylists) {
+                add(LibraryShortcut("auto_playlist/uploaded", uploadedPlaylist.playlist.name, R.drawable.upload, Color(0xFF8E44AD)))
+            }
+        }
+
     val headerContent = @Composable {
         LibrarySearchHeader(
             isSearchActive = isSearchActive,
@@ -575,96 +666,11 @@ fun LibraryMixScreen(
                         headerContent()
                     }
 
-                    if (showLikedPlaylist) {
-                        item(
-                            key = "likedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = likedPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            navController.navigate("auto_playlist/liked")
-                                        }.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloadedPlaylist) {
-                        item(
-                            key = "downloadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = downloadPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            navController.navigate("auto_playlist/downloaded")
-                                        }
-                                        .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCachedPlaylists) {
-                        item(
-                            key = "cachedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = cachedPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        navController.navigate("cache_playlist/cached")
-                                    }
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTopPlaylists) {
-                        item(
-                            key = "TopPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = topPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            navController.navigate("top_playlist/$topSize")
-                                        }.animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showUploadedPlaylists) {
-                        item(
-                            key = "uploadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistListItem(
-                                playlist = uploadedPlaylist,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            navController.navigate("auto_playlist/uploaded")
-                                        }.animateItem(),
-                            )
-                        }
+                    item(
+                        key = "shortcuts",
+                        contentType = CONTENT_TYPE_HEADER,
+                    ) {
+                        LibraryShortcuts(shortcuts = shortcuts, onClick = { navController.navigate(it) })
                     }
 
                     items(
@@ -696,6 +702,7 @@ fun LibraryMixScreen(
                                     },
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
@@ -746,6 +753,7 @@ fun LibraryMixScreen(
                                     },
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
@@ -799,6 +807,7 @@ fun LibraryMixScreen(
                                     },
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
@@ -842,6 +851,7 @@ fun LibraryMixScreen(
                                     },
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
@@ -917,109 +927,12 @@ fun LibraryMixScreen(
                         headerContent()
                     }
 
-                    if (showLikedPlaylist) {
-                        item(
-                            key = "likedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = likedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("auto_playlist/liked")
-                                            },
-                                        ).animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showDownloadedPlaylist) {
-                        item(
-                            key = "downloadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = downloadPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("auto_playlist/downloaded")
-                                            },
-                                        )
-                                        .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showCachedPlaylists) {
-                        item(
-                            key = "cachedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = cachedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            navController.navigate("cache_playlist/cached")
-                                        },
-                                    )
-                                    .animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showTopPlaylists) {
-                        item(
-                            key = "TopPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = topPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            onClick = {
-                                                navController.navigate("top_playlist/$topSize")
-                                            },
-                                        ).animateItem(),
-                            )
-                        }
-                    }
-
-                    if (showUploadedPlaylists) {
-                        item(
-                            key = "uploadedPlaylist",
-                            contentType = { CONTENT_TYPE_PLAYLIST },
-                        ) {
-                            PlaylistGridItem(
-                                playlist = uploadedPlaylist,
-                                fillMaxWidth = true,
-                                autoPlaylist = true,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            navController.navigate("auto_playlist/uploaded")
-                                        }.animateItem(),
-                            )
-                        }
+                    item(
+                        key = "shortcuts",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = CONTENT_TYPE_HEADER,
+                    ) {
+                        LibraryShortcuts(shortcuts = shortcuts, onClick = { navController.navigate(it) })
                     }
 
                     items(
@@ -1034,6 +947,7 @@ fun LibraryMixScreen(
                                     fillMaxWidth = true,
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
@@ -1068,6 +982,7 @@ fun LibraryMixScreen(
                                     fillMaxWidth = true,
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
@@ -1104,6 +1019,7 @@ fun LibraryMixScreen(
                                     fillMaxWidth = true,
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
@@ -1132,6 +1048,7 @@ fun LibraryMixScreen(
                                     fillMaxWidth = true,
                                     modifier =
                                         Modifier
+                                            .libraryCard()
                                             .fillMaxWidth()
                                             .combinedClickable(
                                                 onClick = {
