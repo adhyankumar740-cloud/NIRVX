@@ -1025,35 +1025,51 @@ class MainActivity : ComponentActivity() {
                                             )
                                         },
                                         actions = {
-                                            if (showHistoryButton) {
-                                                IconButton(onClick = { navController.navigate("history") }) {
+                                            // Home shows these shortcuts as cards inside the screen itself
+                                            val isHome = navBackStackEntry?.destination?.route == Screens.Home.route
+                                            if (!isHome) {
+                                                if (showHistoryButton) {
+                                                    IconButton(onClick = { navController.navigate("history") }) {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.history),
+                                                            contentDescription = stringResource(R.string.history),
+                                                        )
+                                                    }
+                                                }
+                                                IconButton(onClick = { navController.navigate("stats") }) {
                                                     Icon(
-                                                        painter = painterResource(R.drawable.history),
-                                                        contentDescription = stringResource(R.string.history),
+                                                        painter = painterResource(R.drawable.stats),
+                                                        contentDescription = stringResource(R.string.stats),
                                                     )
                                                 }
-                                            }
-                                            IconButton(onClick = { navController.navigate("stats") }) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.stats),
-                                                    contentDescription = stringResource(R.string.stats),
-                                                )
-                                            }
-                                            IconButton(onClick = { navController.navigate("samples") }) {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.slow_motion_video),
-                                                    contentDescription = stringResource(R.string.samples),
-                                                )
-                                            }
-                                            if (listenTogetherInTopBar) {
-                                                IconButton(onClick = { navController.navigate("listen_together_from_topbar") }) {
+                                                IconButton(onClick = { navController.navigate("samples") }) {
                                                     Icon(
-                                                        painter = painterResource(R.drawable.jam_outlined),
-                                                        contentDescription = stringResource(R.string.together),
+                                                        painter = painterResource(R.drawable.slow_motion_video),
+                                                        contentDescription = stringResource(R.string.samples),
                                                     )
                                                 }
+                                                if (listenTogetherInTopBar) {
+                                                    IconButton(onClick = { navController.navigate("listen_together_from_topbar") }) {
+                                                        Icon(
+                                                            painter = painterResource(R.drawable.jam_outlined),
+                                                            contentDescription = stringResource(R.string.together),
+                                                        )
+                                                    }
+                                                }
                                             }
-                                            IconButton(onClick = { showAccountDialog = true }) {
+                                            IconButton(
+                                                onClick = { showAccountDialog = true },
+                                                modifier =
+                                                    if (isHome) {
+                                                        Modifier
+                                                            .padding(end = 12.dp)
+                                                            .size(44.dp)
+                                                            .clip(CircleShape)
+                                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                            ) {
                                                 BadgedBox(badge = {
                                                     if (latestVersionName != BuildConfig.VERSION_NAME) {
                                                         Badge()
