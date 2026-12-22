@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /** Put the raw link of your own announcement.json here. Nothing is shown until the file loads. */
 private const val ANNOUNCEMENT_URL =
-    "https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_REPO/main/announcement.json"
+    "https://raw.githubusercontent.com/adhyankumar740-cloud/NIRVX/main/announcement.json"
 
 data class Announcement(
     val id: String,
