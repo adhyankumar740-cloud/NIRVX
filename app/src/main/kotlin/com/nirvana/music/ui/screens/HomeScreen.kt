@@ -5,6 +5,9 @@
 
 package com.nirvana.music.ui.screens
 
+import androidx.compose.foundation.clickable
+import com.nirvana.music.constants.PauseListenHistoryKey
+import com.nirvana.music.constants.ListenTogetherInTopBarKey
 import com.nirvana.music.ui.component.GlassBorder
 import com.nirvana.music.ui.component.glassCardColors
 import androidx.activity.compose.BackHandler
@@ -128,18 +131,14 @@ import com.nirvana.music.db.entities.Artist
 import com.nirvana.music.db.entities.LocalItem
 import com.nirvana.music.db.entities.Playlist
 import com.nirvana.music.db.entities.PlaylistEntity
-import com.nirvana.music.db.entities.PlaylistSongMap
 import com.nirvana.music.db.entities.Song
 import com.nirvana.music.extensions.toMediaItem
 import com.nirvana.music.models.toMediaMetadata
 import com.nirvana.music.playback.queues.ListQueue
-import com.nirvana.music.playback.queues.LocalAlbumRadio
-import com.nirvana.music.playback.queues.YouTubeAlbumRadio
 import com.nirvana.music.playback.queues.YouTubeQueue
 import com.nirvana.music.ui.component.AlbumGridItem
 import com.nirvana.music.ui.component.ArtistGridItem
 import com.nirvana.music.ui.component.ChipsRow
-import com.nirvana.music.ui.component.HideOnScrollFAB
 import com.nirvana.music.ui.component.LocalBottomSheetPageState
 import com.nirvana.music.ui.component.LocalMenuState
 import com.nirvana.music.ui.component.NavigationTitle
@@ -161,9 +160,7 @@ import com.nirvana.music.ui.menu.YouTubePlaylistMenu
 import com.nirvana.music.ui.menu.YouTubeSongMenu
 import com.nirvana.music.ui.utils.SnapLayoutInfoProvider
 import com.nirvana.music.ui.utils.resize
-import com.nirvana.music.utils.joinByBullet
 import com.nirvana.music.utils.joinToArtistString
-import com.nirvana.music.utils.makeTimeString
 import com.nirvana.music.utils.rememberEnumPreference
 import com.nirvana.music.utils.rememberPreference
 import com.nirvana.music.viewmodels.CommunityPlaylistItem
@@ -171,7 +168,6 @@ import com.nirvana.music.viewmodels.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.min
 import kotlin.random.Random
 
@@ -705,6 +701,64 @@ private fun HomeGreetingHeader(
     }
 }
 
+/**
+ * Home shortcuts, shown as equal-width labelled cards below the greeting.
+ * Listen Together appears only when the user has not placed it in the bottom navigation.
+ */
+@Composable
+private fun HomeQuickActions(
+    showHistory: Boolean,
+    showListenTogether: Boolean,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val actions =
+        buildList {
+            if (showHistory) add(Triple("history", R.drawable.history, R.string.history))
+            add(Triple("stats", R.drawable.stats, R.string.stats))
+            add(Triple("samples", R.drawable.slow_motion_video, R.string.samples))
+            if (showListenTogether) {
+                add(Triple("listen_together_from_topbar", R.drawable.jam_outlined, R.string.together))
+            }
+        }
+
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        actions.forEach { (route, icon, label) ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .clickable { onNavigate(route) }
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    text = stringResource(label),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(
@@ -733,8 +787,6 @@ fun HomeScreen(
     val dailyDiscover by viewModel.dailyDiscover.collectAsStateWithLifecycle()
     val communityPlaylists by viewModel.communityPlaylists.collectAsStateWithLifecycle()
 
-    val allLocalItems by viewModel.allLocalItems.collectAsStateWithLifecycle()
-    val allYtItems by viewModel.allYtItems.collectAsStateWithLifecycle()
     val speedDialItems by viewModel.speedDialItems.collectAsStateWithLifecycle()
     val pinnedSpeedDialItems by viewModel.pinnedSpeedDialItems.collectAsStateWithLifecycle()
     val selectedChip by viewModel.selectedChip.collectAsStateWithLifecycle()
@@ -756,6 +808,9 @@ fun HomeScreen(
     val accountImageUrl by viewModel.accountImageUrl.collectAsStateWithLifecycle()
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
     val (randomizeHomeOrder) = rememberPreference(RandomizeHomeOrderKey, true)
+    val (listenTogetherInTopBar) = rememberPreference(ListenTogetherInTopBarKey, defaultValue = true)
+    val pauseListenHistory by rememberPreference(PauseListenHistoryKey, defaultValue = false)
+    val eventCount by database.eventCount().collectAsStateWithLifecycle(initialValue = 0)
     val autoRadioQueue by rememberPreference(AutoRadioQueueKey, defaultValue = true)
 
     LaunchedEffect(Unit) { viewModel.loadHomeData() }
@@ -1256,6 +1311,14 @@ fun HomeScreen(
                     HomeGreetingHeader(
                         accountName = accountName,
                         onSearchClick = { navController.navigate("search_input") },
+                    )
+                }
+
+                item(key = "home_quick_actions") {
+                    HomeQuickActions(
+                        showHistory = !(pauseListenHistory && eventCount == 0),
+                        showListenTogether = listenTogetherInTopBar,
+                        onNavigate = { navController.navigate(it) },
                     )
                 }
 
@@ -2625,84 +2688,6 @@ fun HomeScreen(
                 }
             }
 
-            HideOnScrollFAB(
-                visible = allLocalItems.isNotEmpty() || allYtItems.isNotEmpty(),
-                lazyListState = lazylistState,
-                icon = R.drawable.shuffle,
-                onClick = {
-                    if (!isListenTogetherGuest) {
-                        val local =
-                            when {
-                                allLocalItems.isNotEmpty() && allYtItems.isNotEmpty() -> Random.nextFloat() < 0.5
-                                allLocalItems.isNotEmpty() -> true
-                                else -> false
-                            }
-                        scope.launch(Dispatchers.Main) {
-                            if (local) {
-                                when (val luckyItem = allLocalItems.random()) {
-                                    is Song -> {
-                                        playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
-                                    }
-
-                                    is Album -> {
-                                        val albumWithSongs =
-                                            withContext(Dispatchers.IO) {
-                                                database.albumWithSongs(luckyItem.id).first()
-                                            }
-                                        albumWithSongs?.let {
-                                            playerConnection.playQueue(LocalAlbumRadio(it))
-                                        }
-                                    }
-
-                                    is Artist -> {}
-
-                                    is Playlist -> {}
-                                }
-                            } else {
-                                when (val luckyItem = allYtItems.random()) {
-                                    is SongItem -> {
-                                        playerConnection.playQueue(YouTubeQueue.radio(luckyItem.toMediaMetadata()))
-                                    }
-
-                                    is AlbumItem -> {
-                                        playerConnection.playQueue(YouTubeAlbumRadio(luckyItem.playlistId))
-                                    }
-
-                                    is ArtistItem -> {
-                                        luckyItem.radioEndpoint?.let {
-                                            playerConnection.playQueue(YouTubeQueue(it))
-                                        }
-                                    }
-
-                                    is PlaylistItem -> {
-                                        luckyItem.playEndpoint?.let {
-                                            playerConnection.playQueue(YouTubeQueue(it))
-                                        }
-                                    }
-
-                                    is PodcastItem -> {
-                                        luckyItem.playEndpoint?.let {
-                                            playerConnection.playQueue(YouTubeQueue(it))
-                                        }
-                                    }
-
-                                    is EpisodeItem -> {
-                                        playerConnection.playQueue(
-                                            ListQueue(
-                                                title = luckyItem.title,
-                                                items = listOf(luckyItem.toMediaMetadata().toMediaItem()),
-                                            ),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                onRecognitionClick = {
-                    navController.navigate("recognition")
-                },
-            )
         }
     }
 }
