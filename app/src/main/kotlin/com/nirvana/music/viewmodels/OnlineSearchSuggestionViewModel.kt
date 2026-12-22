@@ -5,14 +5,13 @@
 
 package com.nirvana.music.viewmodels
 
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.delay
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nirvana.innertube.YouTube
-import com.nirvana.innertube.models.AlbumItem
-import com.nirvana.innertube.models.ArtistItem
-import com.nirvana.innertube.models.PlaylistItem
-import com.nirvana.innertube.models.SongItem
 import com.nirvana.innertube.models.WatchEndpoint
 import com.nirvana.innertube.models.YTItem
 import com.nirvana.innertube.models.filterExplicit
@@ -75,31 +74,44 @@ class OnlineSearchSuggestionViewModel
                                         )
                                     }
                             } else {
-                                val result = YouTube.searchSuggestions(query).getOrNull()
+                                // null means still loading. The delay is cancelled by the next
+                                // keystroke, so only a pause in typing reaches the network.
+                                val remote =
+                                    flow {
+                                        emit(null)
+                                        delay(SUGGESTION_DEBOUNCE_MS)
+                                        emit(YouTube.searchSuggestions(query))
+                                    }
                                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                                 val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
 
-                                database
-                                    .searchHistory(query)
-                                    .map { it.take(3) }
-                                    .map { history ->
-                                        SearchSuggestionViewState(
-                                            history = history,
-                                            suggestions =
-                                                result
-                                                    ?.queries
-                                                    ?.filter { suggestionQuery ->
-                                                        history.none { it.query == suggestionQuery }
-                                                    }.orEmpty(),
-                                            items =
-                                                result
-                                                    ?.recommendedItems
-                                                    ?.distinctBy { it.id }
-                                                    ?.filterExplicit(hideExplicit)
-                                                    ?.filterVideoSongs(hideVideoSongs)
-                                                    .orEmpty(),
-                                        )
-                                    }
+                                combine(database.searchHistory(query), remote) { fullHistory, response ->
+                                    val history = fullHistory.take(3)
+                                    val previous = _viewState.value.takeUnless { it.isUrlQuery }
+                                    val result = response?.getOrNull()
+                                    // Keep the previous rows while loading to avoid flicker
+                                    val suggestions =
+                                        if (response == null) previous?.suggestions else result?.queries
+                                    val items =
+                                        if (response == null) {
+                                            previous?.items
+                                        } else {
+                                            result
+                                                ?.recommendedItems
+                                                ?.distinctBy { it.id }
+                                                ?.filterExplicit(hideExplicit)
+                                                ?.filterVideoSongs(hideVideoSongs)
+                                        }
+
+                                    SearchSuggestionViewState(
+                                        history = history,
+                                        suggestions =
+                                            suggestions
+                                                ?.filter { suggestion -> history.none { it.query == suggestion } }
+                                                .orEmpty(),
+                                        items = items.orEmpty(),
+                                    )
+                                }
                             }
                         }
                     }.collect {
@@ -161,6 +173,8 @@ class OnlineSearchSuggestionViewModel
                 }
             }
     }
+
+private const val SUGGESTION_DEBOUNCE_MS = 120L
 
 data class SearchSuggestionViewState(
     val history: List<SearchHistory> = emptyList(),
