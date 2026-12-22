@@ -120,7 +120,7 @@ private val collaborators = listOf(
 private val communityLinks = listOf(
     CommunityLink(R.string.credits_discord, R.drawable.discord, "https://discord.com/invite/zrdbeRG2Mt"),
     CommunityLink(R.string.credits_telegram, R.drawable.telegram, "https://t.me/nirvanaapp"),
-    CommunityLink(R.string.credits_view_repo, R.drawable.github, "https://github.com/NirvanaGroup/Nirvana"),
+    CommunityLink(R.string.credits_view_repo, R.drawable.github, "https://github.com/adhyankumar740-cloud/NIRVX"),
     CommunityLink(R.string.credits_license_name, R.drawable.info, "https://github.com/NirvanaGroup/Nirvana/blob/main/LICENSE")
 )
 
