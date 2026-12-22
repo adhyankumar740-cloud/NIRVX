@@ -1,8 +1,8 @@
 {
-  "enabled": true,
+  "enabled": false,
   "id": "news-1",
   "title": "New update available",
-  "message": "Naye features aur fixes ke liye app update karein.",
+  "message": "hello",
   "imageUrl": "",
   "buttonText": "Update",
   "buttonUrl": "https://github.com/adhyankumar740-cloud/NIRVX/releases",
