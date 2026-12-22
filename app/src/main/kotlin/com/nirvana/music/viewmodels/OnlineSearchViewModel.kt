@@ -49,17 +49,25 @@ constructor(
                     YouTube
                         .searchSummary(query)
                         .onSuccess { page ->
-                            val resolvedSummaries = page.summaries.map { summary ->
-                                summary.copy(items = YouTube.resolveArtistIds(summary.items))
-                            }
-                            val resolvedPage = page.copy(summaries = resolvedSummaries)
                             val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                             val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                             val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
-                            summaryPage =
-                                resolvedPage.filterExplicit(hideExplicit)
-                                  .filterVideoSongs(hideVideoSongs)
-                                  .filterYoutubeShorts(hideYoutubeShorts)
+                            val visiblePage =
+                                page
+                                    .filterExplicit(hideExplicit)
+                                    .filterVideoSongs(hideVideoSongs)
+                                    .filterYoutubeShorts(hideYoutubeShorts)
+                            summaryPage = visiblePage
+                            // Artist ids need extra requests, so they must not delay the results
+                            viewModelScope.launch {
+                                summaryPage =
+                                    visiblePage.copy(
+                                        summaries =
+                                            visiblePage.summaries.map { summary ->
+                                                summary.copy(items = YouTube.resolveArtistIds(summary.items))
+                                            },
+                                    )
+                            }
                 }.onFailure {
                     reportException(it)
                 }
@@ -93,25 +101,36 @@ constructor(
                         YouTube
                             .search(query, filter)
                             .onSuccess { result ->
-                                val resolvedItems = YouTube.resolveArtistIds(result.items)
                                 val hideExplicit = context.dataStore.get(HideExplicitKey, false)
                                 val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
                                 val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
                                 viewStateMap[filter.value] =
                                     ItemsPage(
-                                        resolvedItems
+                                        result.items
                                             .distinctBy { it.id }
                                             .filterExplicit(hideExplicit)
                                             .filterVideoSongs(hideVideoSongs)
                                             .filterYoutubeShorts(hideYoutubeShorts),
                                         result.continuation,
                                     )
+                                resolveArtistIdsLater(filter.value)
                             }.onFailure {
                                 reportException(it)
                             }
                     }
                 }
             }
+        }
+    }
+
+    private fun resolveArtistIdsLater(filterValue: String) {
+        viewModelScope.launch {
+            val items = viewStateMap[filterValue]?.items ?: return@launch
+            val resolved = YouTube.resolveArtistIds(items).associateBy { it.id }
+            // Merge by id so pages loaded in the meantime are kept
+            val current = viewStateMap[filterValue] ?: return@launch
+            viewStateMap[filterValue] =
+                ItemsPage(current.items.map { resolved[it.id] ?: it }, current.continuation)
         }
     }
 
