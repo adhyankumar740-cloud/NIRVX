@@ -5,6 +5,8 @@
 
 package com.nirvana.music
 
+import com.nirvana.music.ui.component.SyncOnLogin
+import com.nirvana.music.ui.component.AnnouncementPopup
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ForegroundServiceStartNotAllowedException
@@ -1390,6 +1392,9 @@ class MainActivity : ComponentActivity() {
                         state = LocalBottomSheetPageState.current,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
+
+                    SyncOnLogin(syncUtils)
+                    AnnouncementPopup()
 
                     if (showAccountDialog) {
                         AccountSettingsDialog(
