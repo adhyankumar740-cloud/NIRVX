@@ -99,7 +99,6 @@ import com.nirvana.music.playback.queues.ListQueue
 import com.nirvana.music.playback.queues.YouTubeQueue
 import com.nirvana.music.ui.component.ChipsRow
 import com.nirvana.music.ui.component.EmptyPlaceholder
-import com.nirvana.music.ui.component.HideOnScrollFAB
 import com.nirvana.music.ui.component.LocalMenuState
 import com.nirvana.music.ui.component.NavigationTitle
 import com.nirvana.music.ui.component.YouTubeListItem
@@ -375,7 +374,7 @@ fun OnlineSearchResult(
             },
             placeholder = {
                 Text(
-                    text = stringResource(R.string.search_yt_music),
+                    text = stringResource(R.string.search_hint),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -404,6 +403,14 @@ fun OnlineSearchResult(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                } else {
+                    IconButton(onClick = { navController.navigate("recognition") }) {
+                        Icon(
+                            painter = painterResource(R.drawable.mic),
+                            contentDescription = stringResource(R.string.recognize_music),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             },
             keyboardOptions =
@@ -417,7 +424,7 @@ fun OnlineSearchResult(
                     },
                 ),
             singleLine = true,
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(18.dp),
             colors =
                 OutlinedTextFieldDefaults.colors(
                     focusedContainerColor =
@@ -566,11 +573,6 @@ fun OnlineSearchResult(
                     pureBlack = pureBlack,
                 )
             }
-            HideOnScrollFAB(
-                lazyListState = lazyListState,
-                icon = R.drawable.mic,
-                onClick = { navController.navigate("recognition") },
-            )
         }
     }
 }
