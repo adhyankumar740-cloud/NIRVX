@@ -49,11 +49,12 @@ fun CreatePlaylistDialog(
 ) {
     val database = LocalDatabase.current
     val coroutineScope = rememberCoroutineScope()
-    var syncedPlaylist by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     val innerTubeCookie by rememberPreference(InnerTubeCookieKey, "")
     val isSignedIn = innerTubeCookie.isNotEmpty()
+    // Signed-in users save new playlists to their account unless they switch it off
+    var syncedPlaylist by remember(isSignedIn) { mutableStateOf(isSignedIn) }
 
     val notLoggedInYoutubeStr = stringResource(R.string.not_logged_in_youtube)
     val syncDisabledStr = stringResource(R.string.sync_disabled)
@@ -67,7 +68,8 @@ fun CreatePlaylistDialog(
             coroutineScope.launch(Dispatchers.IO) {
                 val browseId =
                     if (syncedPlaylist && isSignedIn) {
-                        YouTube.createPlaylist(playlistName)
+                        // Falls back to a local playlist if the request fails, e.g. offline
+                        runCatching { YouTube.createPlaylist(playlistName) }.getOrNull()
                     } else if (syncedPlaylist) {
                         Logger.getLogger("CreatePlaylistDialog").warning("Not signed in")
                         return@launch
