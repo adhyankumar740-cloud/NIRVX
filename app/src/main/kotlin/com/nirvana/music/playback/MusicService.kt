@@ -635,7 +635,7 @@ class MusicService :
                 CHANNEL_ID,
                 R.string.music_player,
             ).apply {
-                setSmallIcon(R.drawable.notification_blank)
+                setSmallIcon(R.drawable.music_note)
             }
 
         setMediaNotificationProvider(
@@ -4029,7 +4029,7 @@ class MusicService :
             .Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.music_player))
             .setContentText("")
-            .setSmallIcon(R.drawable.notification_blank)
+            .setSmallIcon(R.drawable.music_note)
             .setContentIntent(pending)
             .setOngoing(true)
             .build()
