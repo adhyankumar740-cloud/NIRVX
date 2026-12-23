@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "id": "news-01",
   "title": "New update available",
   "message": "hello",
