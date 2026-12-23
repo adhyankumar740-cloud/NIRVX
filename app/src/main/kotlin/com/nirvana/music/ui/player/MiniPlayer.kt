@@ -148,6 +148,7 @@ fun MiniPlayer(
     durationState: MutableLongState,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    onClose: (() -> Unit)? = null,
 ) {
     val useNewMiniPlayerDesign by rememberPreference(UseNewMiniPlayerDesignKey, true)
 
@@ -159,6 +160,7 @@ fun MiniPlayer(
             progressState = progressState,
             modifier = modifier,
             onClick = onClick,
+            onClose = onClose,
         )
     } else {
         Box(modifier = modifier.fillMaxWidth()) {
@@ -166,6 +168,7 @@ fun MiniPlayer(
                 progressState = progressState,
                 modifier = Modifier.align(Alignment.Center),
                 onClick = onClick,
+                onClose = onClose,
             )
         }
     }
@@ -180,6 +183,7 @@ private fun NewMiniPlayer(
     progressState: ProgressState,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    onClose: (() -> Unit)? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val menuState = LocalMenuState.current
@@ -540,6 +544,18 @@ private fun NewMiniPlayer(
                         modifier = Modifier.size(24.dp),
                     )
                 }
+
+                // Close button: stops playback and hides the mini player
+                if (onClose != null) {
+                    IconButton(onClick = onClose, modifier = Modifier.size(38.dp)) {
+                        Icon(
+                            painter = painterResource(R.drawable.close),
+                            contentDescription = stringResource(R.string.dismiss),
+                            tint = onSurfaceColor,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -786,6 +802,7 @@ private fun LegacyMiniPlayer(
     progressState: ProgressState,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    onClose: (() -> Unit)? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val pureBlack by rememberPreference(PureBlackMiniPlayerKey, defaultValue = false)
@@ -963,6 +980,15 @@ private fun LegacyMiniPlayer(
                 onClick = if (isListenTogetherGuest) ({}) else ({ playerConnection.seekToNext() }),
             ) {
                 Icon(painter = painterResource(R.drawable.skip_next), contentDescription = null)
+            }
+
+            if (onClose != null) {
+                IconButton(onClick = onClose) {
+                    Icon(
+                        painter = painterResource(R.drawable.close),
+                        contentDescription = stringResource(R.string.dismiss),
+                    )
+                }
             }
         }
 
