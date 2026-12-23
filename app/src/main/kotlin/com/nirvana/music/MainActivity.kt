@@ -525,26 +525,30 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(enableHighRefreshRate) {
             val window = this@MainActivity.window
-
-            @Suppress("DEPRECATION")
-            val display = window.windowManager.defaultDisplay
-            val current = display.mode
-            // Only modes at the current resolution, so that just the refresh rate changes
-            val modes =
-                display.supportedModes.filter {
-                    it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
-                }
-            // modeId 0 means "no preference", which leaves many phones at 60Hz, so ask for the fastest mode
-            val target =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val layoutParams = window.attributes
                 if (enableHighRefreshRate) {
-                    modes.maxByOrNull { it.refreshRate }
+                    layoutParams.preferredDisplayModeId = 0
                 } else {
-                    modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
-                } ?: return@LaunchedEffect
+                    val modes = window.windowManager.defaultDisplay.supportedModes
+                    val mode60 =
+                        modes.firstOrNull { kotlin.math.abs(it.refreshRate - 60f) < 1f }
+                            ?: modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
 
-            val layoutParams = window.attributes
-            layoutParams.preferredDisplayModeId = target.modeId
-            window.attributes = layoutParams
+                    if (mode60 != null) {
+                        layoutParams.preferredDisplayModeId = mode60.modeId
+                    }
+                }
+                window.attributes = layoutParams
+            } else {
+                val params = window.attributes
+                if (enableHighRefreshRate) {
+                    params.preferredRefreshRate = 0f
+                } else {
+                    params.preferredRefreshRate = 60f
+                }
+                window.attributes = params
+            }
         }
 
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
