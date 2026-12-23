@@ -939,6 +939,17 @@ fun BottomSheetPlayer(
                 positionState = positionState,
                 durationState = durationState,
                 onClick = { state.expandSoft() },
+                onClose =
+                    if (!isListenTogetherGuest) {
+                        {
+                            playerConnection.service.clearAutomix()
+                            playerConnection.player.stop()
+                            playerConnection.player.clearMediaItems()
+                            state.dismiss()
+                        }
+                    } else {
+                        null
+                    },
             )
         },
     ) {
