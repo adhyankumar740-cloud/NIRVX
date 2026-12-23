@@ -525,30 +525,26 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(enableHighRefreshRate) {
             val window = this@MainActivity.window
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val layoutParams = window.attributes
-                if (enableHighRefreshRate) {
-                    layoutParams.preferredDisplayModeId = 0
-                } else {
-                    val modes = window.windowManager.defaultDisplay.supportedModes
-                    val mode60 =
-                        modes.firstOrNull { kotlin.math.abs(it.refreshRate - 60f) < 1f }
-                            ?: modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
 
-                    if (mode60 != null) {
-                        layoutParams.preferredDisplayModeId = mode60.modeId
-                    }
+            @Suppress("DEPRECATION")
+            val display = window.windowManager.defaultDisplay
+            val current = display.mode
+            // Only modes at the current resolution, so that just the refresh rate changes
+            val modes =
+                display.supportedModes.filter {
+                    it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
                 }
-                window.attributes = layoutParams
-            } else {
-                val params = window.attributes
+            // modeId 0 means "no preference", which leaves many phones at 60Hz, so ask for the fastest mode
+            val target =
                 if (enableHighRefreshRate) {
-                    params.preferredRefreshRate = 0f
+                    modes.maxByOrNull { it.refreshRate }
                 } else {
-                    params.preferredRefreshRate = 60f
-                }
-                window.attributes = params
-            }
+                    modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
+                } ?: return@LaunchedEffect
+
+            val layoutParams = window.attributes
+            layoutParams.preferredDisplayModeId = target.modeId
+            window.attributes = layoutParams
         }
 
         val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
